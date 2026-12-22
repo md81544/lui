@@ -1,0 +1,142 @@
+#include "mainwindow.h"
+#include <QtTest>
+#include <QtWidgets>
+
+class WindowTests : public QObject {
+    Q_OBJECT
+
+    MainWindow window;
+    QLineEdit *search = window.findChild<QLineEdit *>("Search");
+    QLineEdit *found = window.findChild<QLineEdit *>("Found");
+    QListView *results = window.findChild<QListView *>();
+
+    QPushButton *button(QString title)
+    {
+        for (auto *b : window.findChildren<QPushButton *>())
+            if (b->text() == title)
+                return b;
+        qFatal("Missing button");
+    }
+
+    void lookup()
+    {
+        QTimer::singleShot(0, [] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box);
+            box->button(QMessageBox::Yes)->click();
+        });
+        button("Lookup")->click();
+    }
+
+private slots:
+    void initTestCase()
+    {
+        window.show();
+        QApplication::processEvents();
+        int height = results->height();
+        window.resize(900, 720);
+        QApplication::processEvents();
+        QVERIFY(results->height() > height);
+    }
+
+    void cleanup() { button("Done")->click(); }
+
+    void fixedSlots()
+    {
+        QTest::keyClicks(search, "REPMUCOT");
+        found->selectAll();
+        QTest::keyClicks(found, "C");
+        QCOMPARE(found->text(), "C.......");
+        QTest::keyClicks(found, "om/puter");
+        QCOMPARE(found->text(), "COM/PUTER");
+        found->setSelection(1, 4);
+        QTest::keyClick(found, Qt::Key_Delete);
+        QCOMPARE(found->text(), "C...UTER");
+        found->selectAll();
+        QTest::keyClick(found, Qt::Key_Backspace);
+        QCOMPARE(found->text(), "........");
+        QTest::keyClicks(found, "com/puter");
+        found->setCursorPosition(4);
+        QTest::keyClick(found, Qt::Key_Backspace);
+        QCOMPARE(found->text(), "COMPUTER");
+    }
+
+    void upperCase()
+    {
+        QTest::keyClicks(search, "repMucot");
+        QCOMPARE(search->text(), "REPMUCOT");
+        found->selectAll();
+        found->insert("com/puter");
+        QCOMPARE(found->text(), "COM/PUTER");
+        found->selectAll();
+        found->insert("c");
+        QCOMPARE(found->text().remove('/').size(), 8);
+    }
+
+    void anagram()
+    {
+        QTest::keyClicks(search, "LISTEN");
+        QCOMPARE(found->text(), "......");
+        QTest::keyClicks(found, "S");
+        QCOMPARE(found->text(), "S.....");
+        lookup();
+        auto *model = results->model();
+        QVERIFY(model->match(model->index(0,0), Qt::DisplayRole, "silent", 1, Qt::MatchExactly).size());
+        button("Define")->click();
+        QVERIFY(model->index(0,0).data().toString().contains(" : "));
+        search->setText("LISTTT");
+        lookup();
+        QCOMPARE(model->rowCount(), 0);
+    }
+
+    void phrase()
+    {
+        QTest::keyClicks(found, "ice/5");
+        QCOMPARE(found->text(), "ICE/.....");
+        lookup();
+        auto *model = results->model();
+        QVERIFY(model->match(model->index(0,0), Qt::DisplayRole, "ice cream", 1, Qt::MatchExactly).size());
+        found->setText("ice.cream");
+        lookup();
+        QVERIFY(!model->match(model->index(0,0), Qt::DisplayRole, "ice cream", 1, Qt::MatchExactly).size());
+    }
+
+    void tools()
+    {
+        search->setText("silent");
+        button("Reverse")->click();
+        QCOMPARE(results->model()->index(0, 0).data().toString(), "TNELIS");
+        button("Regular")->click();
+        QVERIFY(results->model()->index(0, 0).data().toString().contains("SLN"));
+        button("Jumble")->click();
+        QVERIFY(!results->isVisible());
+        button("Thesaurus")->click();
+        auto *filter = window.findChild<QLineEdit *>("Filter");
+        QVERIFY(results->model()->rowCount() > 1);
+        filter->setText("^calm$");
+        QCOMPARE(results->model()->rowCount(), 1);
+        filter->clear();
+        QVERIFY(results->model()->rowCount() > 1);
+    }
+
+    void session()
+    {
+        search->setText("silent");
+        window.findChild<QLineEdit *>("Clue")->setText("1A");
+        button("Save")->click();
+        button("New")->click();
+        QVERIFY(search->text().isEmpty());
+        QTimer::singleShot(0, [] {
+            auto *dialog = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            dialog->accept();
+        });
+        button("Load")->click();
+        QCOMPARE(search->text(), "SILENT");
+        button("Done")->click();
+        QVERIFY(!button("Load")->isEnabled());
+    }
+};
+
+QTEST_MAIN(WindowTests)
+#include "tests.moc"

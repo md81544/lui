@@ -1,4 +1,6 @@
 {
+    "cmake.generator": "Unix Makefiles",
+    "cmake.configureOnOpen": true,
     "cmake.buildDirectory": "${workspaceFolder}/build/${buildType}",
     "cmake.installPrefix": "${workspaceFolder}/install",
     "search.exclude": {

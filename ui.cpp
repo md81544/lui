@@ -29,6 +29,19 @@
 
 namespace {
 
+// Convert Command.data from string to size_t; returns zero if missing
+inline std::size_t dataToCol(const ui::Command& cmd)
+{
+    std::size_t col = 0;
+    if (!cmd.data.empty()) {
+        auto optCol = utils::parseNumber<std::size_t>(cmd.data);
+        if (optCol.has_value()) {
+            col = *optCol;
+        }
+    }
+    return col;
+}
+
 enum class MenuItem {
     Jumble,
     Reverse,
@@ -366,16 +379,16 @@ int Ui::run()
                     finished = true;
                     break;
                 case CommandType::EnterSearchString:
-                    enterSearchString(utils::dataToCol(cmd));
+                    enterSearchString(dataToCol(cmd));
                     break;
                 case CommandType::EnterFoundString:
-                    enterFoundString(utils::dataToCol(cmd));
+                    enterFoundString(dataToCol(cmd));
                     break;
                 case CommandType::EnterComment:
-                    enterCommentString(utils::dataToCol(cmd));
+                    enterCommentString(dataToCol(cmd));
                     break;
                 case CommandType::EnterClueNumber:
-                    enterClueNumber(utils::dataToCol(cmd));
+                    enterClueNumber(dataToCol(cmd));
                     break;
                 case CommandType::ResultsScrollDown:
                     m_suppressRedraw = true;
@@ -693,35 +706,9 @@ void Ui::lookup()
         m_clue.foundString.end(),
         lowerCase.begin(),
         [](unsigned char c) { return ascii::tolower(c); });
-    std::ranges::replace(lowerCase, '/', ' ');
-    // Don't allow dots to match on spaces:
-    lowerCase = std::regex_replace(lowerCase, std::regex("\\."), "[a-z]");
-    auto results = m_ws->regexSearch(lowerCase);
-    if (!m_clue.searchString.empty()) {
-        std::string sortedSearchString { m_clue.searchString };
-        std::transform(
-            sortedSearchString.begin(),
-            sortedSearchString.end(),
-            sortedSearchString.begin(),
-            [](unsigned char c) { return ascii::tolower(c); });
-        std::ranges::sort(sortedSearchString);
-        for (const auto& word : results) {
-            // Ensure that any regex match actually contains the letters
-            // in m_clue.searchString
-            std::string w { word };
-            w.erase(std::remove(w.begin(), w.end(), ' '), w.end());
-            std::string sortedWord { w };
-            std::ranges::sort(sortedWord);
-            if (sortedWord == sortedSearchString) {
-                m_results.vec.emplace_back(word);
-            }
-        }
-    } else {
-        // if search string is empty we add all results
-        for (const auto& word : results) {
-            m_results.vec.emplace_back(word);
-        }
-    }
+    auto letters = m_clue.searchString;
+    std::ranges::transform(letters, letters.begin(), ascii::tolower);
+    m_results.vec = m_ws->lookup(lowerCase, letters);
     if (m_results.vec.empty()) {
         setResults("-- no matches found --");
     } else {

@@ -1,17 +1,2 @@
-# Note that full YAML is not supported.
-# Only key : values and SINGLE-depth blocks
-# which obviously support more key : value pairs.
-
-# Maximum colour depth.
-# Options: mono, ansi16, ansi256, or trueColour
-colourDepth: trueColour
-
-# Word Complexity
-# Options: 1 (least), 2, or 3 (most complex)
+# Word list complexity from 1 (simplest) to 3 (largest)
 wordComplexityLevel: 3
-
-debug:
-  focusReporting: true
-
-release:
-  focusReporting: true

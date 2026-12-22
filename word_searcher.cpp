@@ -4,7 +4,7 @@
 #include <format>
 #include <fstream>
 #include <ranges>
-#include <regex>
+
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -98,15 +98,31 @@ WordSearcher::WordSearcher(
 
 WordSearcher::~WordSearcher() { }
 
-std::vector<std::string> WordSearcher::regexSearch(const std::string& regexString)
+std::vector<std::string> WordSearcher::lookup(
+    std::string_view pattern, std::string letters) const
 {
-    const std::regex regex(regexString);
-    std::vector<std::string> result;
-    std::copy_if(
-        m_words.begin(), m_words.end(), std::back_inserter(result), [&regex](const std::string& w) {
-            return std::regex_match(w, regex);
-        });
-    return result;
+    std::ranges::sort(letters);
+    std::vector<std::string> matches;
+    for (const auto& word : m_words) {
+        if (word.size() != pattern.size()) {
+            continue;
+        }
+        if (!std::equal(pattern.begin(), pattern.end(), word.begin(), [](char p, char c) {
+                return p == '.' ? c >= 'a' && c <= 'z' : (p == '/' ? ' ' : p) == c;
+            })) {
+            continue;
+        }
+        if (!letters.empty()) {
+            auto sorted = word;
+            std::erase(sorted, ' ');
+            std::ranges::sort(sorted);
+            if (sorted != letters) {
+                continue;
+            }
+        }
+        matches.push_back(word);
+    }
+    return matches;
 }
 
 std::vector<std::string> WordSearcher::definitions(std::string_view word)

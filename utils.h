@@ -1,7 +1,8 @@
 #pragma once
 
 #include "ascii.h"
-#include "ui.h"
+#include <algorithm>
+#include <format>
 
 #include <charconv>
 #include <chrono>
@@ -103,19 +104,6 @@ parseNumber(std::string_view sv, std::chars_format fmt = std::chars_format::gene
         return std::nullopt;
     }
     return result;
-}
-
-// Convert Command.data from string to size_t; returns zero if missing
-inline std::size_t dataToCol(const ui::Command& cmd)
-{
-    std::size_t col = 0;
-    if (!cmd.data.empty()) {
-        auto optCol = utils::parseNumber<std::size_t>(cmd.data);
-        if (optCol.has_value()) {
-            col = *optCol;
-        }
-    }
-    return col;
 }
 
 } // namespace utils
