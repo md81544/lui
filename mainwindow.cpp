@@ -113,8 +113,41 @@ protected:
 
 class PatternEdit final : public SearchEdit {
 public:
-    using SearchEdit::SearchEdit;
+    explicit PatternEdit(const QString& hint)
+        : SearchEdit(hint)
+    {
+        connect(this, &QLineEdit::cursorPositionChanged, this, [this] { update(); });
+        connect(this, &QLineEdit::selectionChanged, this, [this] { update(); });
+    }
+
     bool constrained = false;
+
+    void paintEvent(QPaintEvent* event) override
+    {
+        SearchEdit::paintEvent(event);
+        if (!constrained || !hasFocus() || hasSelectedText() || isReadOnly()) {
+            return;
+        }
+
+        // Qt pads the caret rectangle on both sides. The fixed-width font
+        // gives each pattern character one cell.
+        const auto caret = cursorRect();
+        const int width = fontMetrics().horizontalAdvance('M');
+        const auto pattern = displayText();
+        const int pos = cursorPosition();
+        const bool separator = pos < pattern.size() && pattern.at(pos) == '/';
+        if (pos + int(separator) >= pattern.size()) {
+            return;
+        }
+        const int x = caret.center().x() + (separator ? width : 0);
+        auto color = palette().color(QPalette::Text);
+        color.setAlphaF(0.35);
+        QStyleOptionFrame frame;
+        initStyleOption(&frame);
+        QPainter painter(this);
+        painter.setClipRect(style()->subElementRect(QStyle::SE_LineEditContents, &frame, this));
+        painter.fillRect(x, caret.top(), width, caret.height(), color);
+    }
 
     void focusInEvent(QFocusEvent* event) override
     {
@@ -263,6 +296,7 @@ MainWindow::MainWindow()
     }
     connect(search, &QLineEdit::textChanged, this, [this, pattern](QString text) {
         pattern->constrained = !text.isEmpty();
+        pattern->update();
         if (!text.isEmpty() && found->text().remove('/').size() != text.size()) {
             found->setText(QString(text.size(), '.'));
             found->home(false);
