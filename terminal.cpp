@@ -662,7 +662,7 @@ InputResult Terminal::input(InputOptions& opts)
         if (done) {
             break;
         }
-        
+
         if (key == keyPress::FOCUS_OUT) {
             rc.lostFocus = true;
             key = keyPress::ENTER;

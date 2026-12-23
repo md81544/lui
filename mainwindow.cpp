@@ -4,63 +4,72 @@
 #include <QtWidgets>
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <format>
+#include <numbers>
 
 namespace {
-QStringList strings(const std::vector<std::string> &values)
+QStringList strings(const std::vector<std::string>& values)
 {
     QStringList rows;
     rows.reserve(values.size());
-    for (const auto &value : values)
+    for (const auto& value : values) {
         rows.append(QString::fromStdString(value));
+    }
     return rows;
 }
 
 class LetterValidator final : public QRegularExpressionValidator {
 public:
-    LetterValidator(QLineEdit *edit, const QLineEdit *source = nullptr)
-        : QRegularExpressionValidator(QRegularExpression(source ? "[a-zA-Z./]*" : "[a-zA-Z]*"), edit)
+    LetterValidator(QLineEdit* edit, const QLineEdit* source = nullptr)
+        : QRegularExpressionValidator(
+              QRegularExpression(source ? "[a-zA-Z./]*" : "[a-zA-Z]*"),
+              edit)
         , search(source)
     {
     }
 
-    State validate(QString &input, int &pos) const override
+    State validate(QString& input, int& pos) const override
     {
-        if (QRegularExpressionValidator::validate(input, pos) != Acceptable)
+        if (QRegularExpressionValidator::validate(input, pos) != Acceptable) {
             return Invalid;
+        }
         // Also protect the slot count for paste, cut and context-menu edits.
-        if (search && !search->text().isEmpty() &&
-            input.size() - input.count('/') != search->text().size())
+        if (search && !search->text().isEmpty()
+            && input.size() - input.count('/') != search->text().size()) {
             return Invalid;
+        }
         input = input.toUpper();
         return Acceptable;
     }
 
 private:
-    const QLineEdit *search;
+    const QLineEdit* search;
 };
 
 class PatternEdit final : public QLineEdit {
 public:
     bool constrained = false;
 
-    void focusInEvent(QFocusEvent *event) override
+    void focusInEvent(QFocusEvent* event) override
     {
         QLineEdit::focusInEvent(event);
-        if (constrained && (event->reason() == Qt::TabFocusReason ||
-                            event->reason() == Qt::BacktabFocusReason))
+        if (constrained
+            && (event->reason() == Qt::TabFocusReason
+                || event->reason() == Qt::BacktabFocusReason)) {
             home(false);
+        }
     }
 
-    void keyPressEvent(QKeyEvent *event) override
+    void keyPressEvent(QKeyEvent* event) override
     {
         const int key = event->key();
-        if (event->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier))
+        if (event->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier)) {
             return QLineEdit::keyPressEvent(event);
+        }
 
-        if (!constrained && key >= Qt::Key_0 && key <= Qt::Key_9)
+        if (!constrained && key >= Qt::Key_0 && key <= Qt::Key_9) {
             return insert(QString(key - Qt::Key_0, '.'));
+        }
 
         if (constrained) {
             int pos = hasSelectedText() ? selectionStart() : cursorPosition();
@@ -70,8 +79,9 @@ public:
                     setCursorPosition(pos);
                     return;
                 }
-                if (key == Qt::Key_Backspace)
+                if (key == Qt::Key_Backspace) {
                     --pos;
+                }
                 if (pos >= 0 && pos < text().size()) {
                     setSelection(pos, 1);
                     insert(text().at(pos) == '/' ? "" : ".");
@@ -81,20 +91,24 @@ public:
             }
             if (key == Qt::Key_Slash || key == Qt::Key_Space) {
                 setCursorPosition(pos);
-                if (key == Qt::Key_Slash)
+                if (key == Qt::Key_Slash) {
                     return insert("/");
+                }
                 return cursorForward(false);
             }
             if ((key >= Qt::Key_A && key <= Qt::Key_Z) || key == Qt::Key_Period) {
-                if (pos < text().size() && text().at(pos) == '/')
+                if (pos < text().size() && text().at(pos) == '/') {
                     ++pos;
-                if (pos >= text().size())
+                }
+                if (pos >= text().size()) {
                     return;
+                }
                 setSelection(pos, 1);
             }
         }
-        if (key == Qt::Key_Space)
+        if (key == Qt::Key_Space) {
             return insert(".");
+        }
         QLineEdit::keyPressEvent(event);
     }
 };
@@ -104,7 +118,7 @@ class JumbleView final : public QWidget {
 public:
     QString letters, pattern;
 
-    void paintEvent(QPaintEvent *) override
+    void paintEvent(QPaintEvent*) override
     {
         QPainter painter(this);
         painter.setPen(palette().text().color());
@@ -116,15 +130,18 @@ public:
         painter.translate(width() / 2, height() / 2 - 18);
         for (int i = 0; i < n; ++i) {
             double angle = 2 * std::numbers::pi * i / n;
-            painter.drawText(QRectF(radius * std::sin(angle) - 24,
-                                    -radius * std::cos(angle) - 24, 48, 48),
-                             Qt::AlignCenter, letters.mid(i, 1));
+            painter.drawText(
+                QRectF(radius * std::sin(angle) - 24, -radius * std::cos(angle) - 24, 48, 48),
+                Qt::AlignCenter,
+                letters.mid(i, 1));
         }
         face.setPixelSize(16);
         face.setLetterSpacing(QFont::AbsoluteSpacing, 4);
         painter.setFont(face);
-        painter.drawText(QRect(-width()/2, height()/2 - 20, width(), 32),
-                         Qt::AlignCenter, QString(pattern).replace('.', '_'));
+        painter.drawText(
+            QRect(-width() / 2, height() / 2 - 20, width(), 32),
+            Qt::AlignCenter,
+            QString(pattern).replace('.', '_'));
     }
 };
 
@@ -134,19 +151,21 @@ MainWindow::MainWindow()
     mgo::ConfigReader config((dir / "lui.yaml").string());
     const int level = config.readDouble("wordComplexityLevel", 3);
     dictionary = std::make_unique<wordSearcher::WordSearcher>(
-        dir / std::format("words_{}.txt", level), dir / "thesaurus.txt",
-        dir / "definitions.txt", dir / "phrases.txt");
+        dir / std::format("words_{}.txt", level),
+        dir / "thesaurus.txt",
+        dir / "definitions.txt",
+        dir / "phrases.txt");
 
     setWindowTitle("Lui[*] — Cryptic crossword helper");
     resize(800, 590);
-    auto *central = new QWidget;
+    auto* central = new QWidget;
     setCentralWidget(central);
-    auto *layout = new QVBoxLayout(central);
+    auto* layout = new QVBoxLayout(central);
     layout->setContentsMargins(18, 16, 18, 16);
-    auto *form = new QGridLayout;
+    auto* form = new QGridLayout;
     layout->addLayout(form);
-    auto field = [&](QString name, QLineEdit *edit, int row, int column, int span) {
-        auto *label = new QLabel(name);
+    auto field = [&](QString name, QLineEdit* edit, int row, int column, int span) {
+        auto* label = new QLabel(name);
         label->setBuddy(edit);
         edit->setObjectName(name);
         form->addWidget(label, row, column);
@@ -154,7 +173,7 @@ MainWindow::MainWindow()
         return edit;
     };
     search = field("Search", new QLineEdit, 0, 0, 1);
-    auto *pattern = new PatternEdit;
+    auto* pattern = new PatternEdit;
     found = field("Found", pattern, 1, 0, 1);
     comment = field("Comment", new QLineEdit, 2, 0, 3);
     number = field("Clue", new QLineEdit, 0, 2, 1);
@@ -165,7 +184,7 @@ MainWindow::MainWindow()
     search->setPlaceholderText("Word or anagram letters");
     found->setPlaceholderText("Use . for a letter and / between words");
     number->setPlaceholderText("12A");
-    for (auto *edit : {search, found}) {
+    for (auto* edit : { search, found }) {
         edit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         edit->setValidator(new LetterValidator(edit, edit == found ? search : nullptr));
     }
@@ -176,15 +195,16 @@ MainWindow::MainWindow()
             found->home(false);
         }
     });
-    for (auto *edit : {search, found, number, comment})
+    for (auto* edit : { search, found, number, comment }) {
         connect(edit, &QLineEdit::textChanged, this, &MainWindow::updateInputs);
+    }
     connect(search, &QLineEdit::returnPressed, found, [this] {
         found->setFocus();
         found->home(false);
     });
     connect(found, &QLineEdit::returnPressed, this, &MainWindow::lookup);
 
-    auto *bar = new QHBoxLayout;
+    auto* bar = new QHBoxLayout;
     layout->addLayout(bar);
     heading = new QLabel;
     auto bold = heading->font();
@@ -215,34 +235,38 @@ MainWindow::MainWindow()
     circle = new JumbleView;
     pages->addWidget(circle);
     connect(filter, &QLineEdit::textChanged, this, [this](QString text) {
-        QRegularExpression re(text.replace('.', "[a-z]").replace('/', ' '),
-                              QRegularExpression::CaseInsensitiveOption);
+        QRegularExpression re(
+            text.replace('.', "[a-z]").replace('/', ' '),
+            QRegularExpression::CaseInsensitiveOption);
         statusBar()->showMessage(re.isValid() ? QString() : re.errorString());
-        if (re.isValid())
+        if (re.isValid()) {
             proxy->setFilterRegularExpression(re);
+        }
     });
     connect(results, &QListView::activated, this, [this](QModelIndex index) {
-        if (!wordResults)
+        if (!wordResults) {
             return;
+        }
         auto word = index.data().toString().section(" : ", 0, 0);
         QMessageBox box(QMessageBox::Information, word, "", QMessageBox::Ok, this);
         box.setTextFormat(Qt::PlainText);
         box.setText(strings(dictionary->definitions(word.toStdString())).join("\n\n"));
         box.exec();
     });
-    auto *copy = new QShortcut(QKeySequence::Copy, results);
+    auto* copy = new QShortcut(QKeySequence::Copy, results);
     copy->setContext(Qt::WidgetShortcut);
     connect(copy, &QShortcut::activated, this, [this] {
         QStringList rows;
-        for (auto index : results->selectionModel()->selectedRows())
+        for (auto index : results->selectionModel()->selectedRows()) {
             rows << index.data().toString();
+        }
         QApplication::clipboard()->setText(rows.join('\n'));
     });
 
-    auto *actions = new QGridLayout;
+    auto* actions = new QGridLayout;
     layout->addLayout(actions);
     auto button = [&](QString title, QString shortcut, int row, int col, auto run) {
-        auto *b = new QPushButton(title);
+        auto* b = new QPushButton(title);
         actions->addWidget(b, row, col);
         b->setShortcut(QKeySequence(shortcut));
         b->setToolTip(QKeySequence(shortcut).toString(QKeySequence::NativeText));
@@ -253,17 +277,21 @@ MainWindow::MainWindow()
     button("Reverse", "Ctrl+R", 0, 1, [this] {
         auto text = search->text();
         std::reverse(text.begin(), text.end());
-        showRows("Reverse", {text});
+        showRows("Reverse", { text });
     });
     button("Regular", "Ctrl+G", 0, 2, &MainWindow::regular);
     button("Thesaurus", "Ctrl+T", 0, 3, [this] {
-        showRows("Thesaurus", strings(dictionary->thesaurus(search->text().toLower().toStdString())), true);
+        showRows(
+            "Thesaurus",
+            strings(dictionary->thesaurus(search->text().toLower().toStdString())),
+            true);
     });
     button("Lookup", "Ctrl+L", 0, 4, &MainWindow::lookup);
     button("Define", "Ctrl+E", 0, 5, &MainWindow::define);
     button("New", "Ctrl+N", 1, 0, [this] {
-        if (canDiscard())
+        if (canDiscard()) {
             setClue({});
+        }
     });
     button("Save", "Ctrl+S", 1, 1, &MainWindow::save);
     loadButton = button("Load", "Ctrl+O", 1, 2, &MainWindow::load);
@@ -281,31 +309,40 @@ MainWindow::MainWindow()
 
 MainWindow::Clue MainWindow::clue() const
 {
-    return {search->text(), found->text(), number->text().trimmed().toUpper(), comment->text()};
+    return { search->text(), found->text(), number->text().trimmed().toUpper(), comment->text() };
 }
 
 bool MainWindow::canDiscard()
 {
-    return clue() == original ||
-        QMessageBox::question(this, "Unsaved clue", "Discard the current changes?",
-                              QMessageBox::Discard | QMessageBox::Cancel,
-                              QMessageBox::Cancel) == QMessageBox::Discard;
+    return clue() == original
+        || QMessageBox::question(
+               this,
+               "Unsaved clue",
+               "Discard the current changes?",
+               QMessageBox::Discard | QMessageBox::Cancel,
+               QMessageBox::Cancel)
+        == QMessageBox::Discard;
 }
 
-void MainWindow::closeEvent(QCloseEvent *event)
+void MainWindow::closeEvent(QCloseEvent* event)
 {
     if (!saved.isEmpty()) {
-        if (QMessageBox::question(this, "End session",
+        if (QMessageBox::question(
+                this,
+                "End session",
                 "Quit and discard all session clues and current edits?",
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+                QMessageBox::Yes | QMessageBox::No,
+                QMessageBox::No)
+            == QMessageBox::Yes) {
             return;
+        }
     } else if (canDiscard()) {
         return;
     }
     event->ignore();
 }
 
-void MainWindow::setClue(const Clue &value)
+void MainWindow::setClue(const Clue& value)
 {
     original = value;
     search->setText(value.search);
@@ -322,12 +359,14 @@ void MainWindow::updateInputs()
     setWindowModified(clue() != original);
     loadButton->setEnabled(!saved.isEmpty());
     auto pattern = found->text().remove('/');
-    counts->setText(QString("%1 of %2 found").arg(pattern.size() - pattern.count('.')).arg(pattern.size()));
+    counts->setText(
+        QString("%1 of %2 found").arg(pattern.size() - pattern.count('.')).arg(pattern.size()));
     if (sender() == search || sender() == found) {
-        if (pages->currentWidget() == circle)
+        if (pages->currentWidget() == circle) {
             jumble();
-        else if (wordResults)
+        } else if (wordResults) {
             showRows("Results", {});
+        }
     }
 }
 
@@ -347,15 +386,19 @@ void MainWindow::save()
 void MainWindow::load()
 {
     QStringList labels;
-    for (const auto &value : saved)
-        labels << QStringList{value.number, value.search, value.found, value.comment}.join("   ");
-    auto selected = QInputDialog::getItem(this, "Load clue", "Saved this session", labels, 0, false);
+    for (const auto& value : saved) {
+        labels << QStringList { value.number, value.search, value.found, value.comment }.join(
+            "   ");
+    }
+    auto selected
+        = QInputDialog::getItem(this, "Load clue", "Saved this session", labels, 0, false);
     int index = labels.indexOf(selected);
-    if (index >= 0 && canDiscard())
+    if (index >= 0 && canDiscard()) {
         setClue(saved.values().at(index));
+    }
 }
 
-void MainWindow::showRows(const QString &title, const QStringList &rows, bool words)
+void MainWindow::showRows(const QString& title, const QStringList& rows, bool words)
 {
     pages->setCurrentWidget(results);
     wordResults = words && !rows.isEmpty();
@@ -363,8 +406,9 @@ void MainWindow::showRows(const QString &title, const QStringList &rows, bool wo
     filter->setEnabled(wordResults);
     model->setStringList(rows);
     results->scrollToTop();
-    heading->setText(words ? title + (rows.isEmpty() ? " — No matches" :
-        QString(" (%1)").arg(rows.size())) : title);
+    heading->setText(
+        words ? title + (rows.isEmpty() ? " — No matches" : QString(" (%1)").arg(rows.size()))
+              : title);
     statusBar()->showMessage(wordResults ? "Double-click a word for its full definition." : "");
 }
 
@@ -372,24 +416,28 @@ void MainWindow::lookup()
 {
     auto pattern = found->text().toLower();
     auto letters = search->text().toLower();
-    if (pattern.isEmpty() || pattern.startsWith('/') || pattern.endsWith('/') ||
-        pattern.contains("//") || (!letters.isEmpty() &&
-        pattern.size() - pattern.count('/') != letters.size())) {
+    if (pattern.isEmpty() || pattern.startsWith('/') || pattern.endsWith('/')
+        || pattern.contains("//")
+        || (!letters.isEmpty() && pattern.size() - pattern.count('/') != letters.size())) {
         statusBar()->showMessage("Check the answer length and word separators.");
         found->setFocus();
         return;
     }
-    if (QMessageBox::question(this, "Lookup", "Reveal possible answers?") != QMessageBox::Yes)
+    if (QMessageBox::question(this, "Lookup", "Reveal possible answers?") != QMessageBox::Yes) {
         return;
-    showRows("Matches", strings(dictionary->lookup(pattern.toStdString(), letters.toStdString())), true);
+    }
+    showRows(
+        "Matches", strings(dictionary->lookup(pattern.toStdString(), letters.toStdString())), true);
 }
 
 void MainWindow::define()
 {
     std::vector<std::string> words;
     if (wordResults) {
-        for (int i = 0; i < proxy->rowCount(); ++i)
-            words.push_back(proxy->index(i, 0).data().toString().section(" : ", 0, 0).toStdString());
+        for (int i = 0; i < proxy->rowCount(); ++i) {
+            words.push_back(
+                proxy->index(i, 0).data().toString().section(" : ", 0, 0).toStdString());
+        }
     } else if (!search->text().isEmpty()) {
         words.push_back(search->text().toLower().toStdString());
     }
@@ -400,15 +448,21 @@ void MainWindow::regular()
 {
     QStringList rows;
     auto text = search->text();
-    for (auto direction : {"Forward", "Reversed"}) {
-        for (int step : {2, 3}) {
+    for (auto direction : { "Forward", "Reversed" }) {
+        for (int step : { 2, 3 }) {
             for (int start = 0; start < step; ++start) {
                 QString part;
-                for (int i = start; i < text.size(); i += step)
+                for (int i = start; i < text.size(); i += step) {
                     part += text[i];
-                if (!part.isEmpty())
+                }
+                if (!part.isEmpty()) {
                     rows << QString("%1 · every %2 from %3     %4  (%5)")
-                        .arg(direction).arg(step).arg(start + 1).arg(part).arg(part.size());
+                                .arg(direction)
+                                .arg(step)
+                                .arg(start + 1)
+                                .arg(part)
+                                .arg(part.size());
+                }
             }
         }
         std::reverse(text.begin(), text.end());
@@ -421,11 +475,14 @@ void MainWindow::jumble()
     auto remaining = search->text().toUpper();
     circle->pattern = found->text().toUpper();
     for (auto ch : std::as_const(circle->pattern)) {
-        if (ch == '.' || ch == '/')
+        if (ch == '.' || ch == '/') {
             continue;
+        }
         auto pos = remaining.indexOf(ch);
         if (pos < 0) {
-            showRows("Check found letters", {"The search letters do not contain enough of " + QString(ch)});
+            showRows(
+                "Check found letters",
+                { "The search letters do not contain enough of " + QString(ch) });
             return;
         }
         remaining.remove(pos, 1);

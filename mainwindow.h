@@ -21,17 +21,17 @@ public:
 private:
     struct Clue {
         QString search, found, number, comment;
-        bool operator==(const Clue &) const = default;
+        bool operator==(const Clue&) const = default;
     };
 
     Clue clue() const;
     bool canDiscard();
-    void setClue(const Clue &value);
+    void setClue(const Clue& value);
     void save();
     void load();
-    void closeEvent(QCloseEvent *event) override;
+    void closeEvent(QCloseEvent* event) override;
     void updateInputs();
-    void showRows(const QString &title, const QStringList &rows, bool words = false);
+    void showRows(const QString& title, const QStringList& rows, bool words = false);
     void lookup();
     void define();
     void regular();
@@ -42,11 +42,11 @@ private:
     Clue original;
     QLineEdit *search, *found, *number, *comment, *filter;
     QLabel *counts, *heading;
-    QPushButton *loadButton;
-    QListView *results;
-    QStringListModel *model;
-    QSortFilterProxyModel *proxy;
-    QStackedWidget *pages;
-    JumbleView *circle;
+    QPushButton* loadButton;
+    QListView* results;
+    QStringListModel* model;
+    QSortFilterProxyModel* proxy;
+    QStackedWidget* pages;
+    JumbleView* circle;
     bool wordResults = false;
 };

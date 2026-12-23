@@ -11,7 +11,7 @@ void Hotkeys::add(int keyPress, Type type, const ui::CommandType& ct)
 {
     [[maybe_unused]] auto it = m_hotkeys.find(keyPress);
     assert(it == m_hotkeys.end());
-    m_hotkeys.insert({keyPress, Kt{ct, type}});
+    m_hotkeys.insert({ keyPress, Kt { ct, type } });
 }
 
 std::vector<int> Hotkeys::get(Type type)

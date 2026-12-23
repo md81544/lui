@@ -3,7 +3,7 @@
 #include <QMessageBox>
 #include <QSettings>
 
-int main(int argc, char **argv)
+int main(int argc, char** argv)
 {
     QApplication app(argc, argv);
     QApplication::setApplicationName("Lui");
@@ -17,7 +17,7 @@ int main(int argc, char **argv)
         });
         window.show();
         return app.exec();
-    } catch (const std::exception &error) {
+    } catch (const std::exception& error) {
         QMessageBox::critical(nullptr, "Cannot start Lui", QString::fromUtf8(error.what()));
         return 1;
     }

@@ -98,8 +98,7 @@ WordSearcher::WordSearcher(
 
 WordSearcher::~WordSearcher() { }
 
-std::vector<std::string> WordSearcher::lookup(
-    std::string_view pattern, std::string letters) const
+std::vector<std::string> WordSearcher::lookup(std::string_view pattern, std::string letters) const
 {
     std::ranges::sort(letters);
     std::vector<std::string> matches;
