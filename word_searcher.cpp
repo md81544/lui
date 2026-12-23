@@ -139,27 +139,27 @@ std::vector<std::string> WordSearcher::definitions(std::string_view word)
 
 std::vector<std::string> WordSearcher::definitions(const std::vector<std::string>& words)
 {
-    // Not implemented in terms of the single word version above because output format is different
     std::vector<std::string> rc;
-    for (const auto& w : words) {
-        std::string definition { w };
-        auto d = m_definitions.find(w);
-        if (d != m_definitions.end()) {
-            definition.append(" : ");
-            bool bFirst = true;
-            for (const auto& def : d->second) {
-                if (!bFirst) {
-                    definition.append(" OR ");
-                }
-                definition.append(def);
-                bFirst = false;
-            }
-        } else {
-            definition.append(" : ---");
-        }
-        rc.emplace_back(definition);
+    for (const auto& word : words) {
+        rc.push_back(word + " : " + definitionSummary(word));
     }
     return rc;
+}
+
+std::string WordSearcher::definitionSummary(const std::string& word) const
+{
+    auto it = m_definitions.find(word);
+    if (it == m_definitions.end()) {
+        return "---";
+    }
+    std::string summary;
+    for (const auto& definition : it->second) {
+        if (!summary.empty()) {
+            summary += " OR ";
+        }
+        summary += definition;
+    }
+    return summary;
 }
 
 std::vector<std::string> WordSearcher::thesaurus(std::string_view word)

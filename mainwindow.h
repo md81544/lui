@@ -7,11 +7,11 @@
 
 class QLabel;
 class QLineEdit;
-class QListView;
+class QTableView;
 class QPushButton;
 class QSortFilterProxyModel;
 class QStackedWidget;
-class QStringListModel;
+class ResultsModel;
 class JumbleView;
 
 class MainWindow final : public QMainWindow {
@@ -31,7 +31,8 @@ private:
     void load();
     void closeEvent(QCloseEvent* event) override;
     void updateInputs();
-    void showRows(const QString& title, const QStringList& rows, bool words = false);
+    void showRows(const QString& title, const QStringList& rows, bool words = false,
+                  const QStringList& definitions = {});
     void lookup();
     void define();
     void regular();
@@ -43,8 +44,8 @@ private:
     QLineEdit *search, *found, *number, *comment, *filter;
     QLabel *counts, *heading;
     QPushButton* loadButton;
-    QListView* results;
-    QStringListModel* model;
+    QTableView* results;
+    ResultsModel* model;
     QSortFilterProxyModel* proxy;
     QStackedWidget* pages;
     JumbleView* circle;

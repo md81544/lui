@@ -7,6 +7,41 @@
 #include <format>
 #include <numbers>
 
+class ResultsModel final : public QAbstractTableModel {
+public:
+    using QAbstractTableModel::QAbstractTableModel;
+
+    void setRows(const QStringList& rows, const QStringList& definitions)
+    {
+        Q_ASSERT(definitions.isEmpty() || definitions.size() == rows.size());
+        beginResetModel();
+        labels = rows;
+        meanings = definitions;
+        endResetModel();
+    }
+
+    int rowCount(const QModelIndex& parent = {}) const override
+    {
+        return parent.isValid() ? 0 : labels.size();
+    }
+
+    int columnCount(const QModelIndex& parent = {}) const override
+    {
+        return parent.isValid() ? 0 : (meanings.isEmpty() ? 1 : 2);
+    }
+
+    QVariant data(const QModelIndex& index, int role) const override
+    {
+        if (!index.isValid() || role != Qt::DisplayRole) {
+            return {};
+        }
+        return (index.column() == 0 ? labels : meanings).at(index.row());
+    }
+
+private:
+    QStringList labels, meanings;
+};
+
 namespace {
 QStringList strings(const std::vector<std::string>& values)
 {
@@ -258,15 +293,21 @@ MainWindow::MainWindow()
     bar->addWidget(filter);
     pages = new QStackedWidget;
     layout->addWidget(pages, 1);
-    results = new QListView;
+    results = new QTableView;
     results->setEditTriggers(QAbstractItemView::NoEditTriggers);
     results->setWordWrap(true);
-    results->setResizeMode(QListView::Adjust);
+    results->setShowGrid(false);
+    results->setSelectionBehavior(QAbstractItemView::SelectRows);
+    results->horizontalHeader()->hide();
+    results->horizontalHeader()->setStretchLastSection(true);
+    results->verticalHeader()->hide();
+    results->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     results->setAlternatingRowColors(true);
     results->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    model = new QStringListModel(this);
+    model = new ResultsModel(this);
     proxy = new QSortFilterProxyModel(this);
     proxy->setSourceModel(model);
+    proxy->setFilterKeyColumn(-1);
     results->setModel(proxy);
     pages->addWidget(results);
     circle = new JumbleView;
@@ -280,11 +321,11 @@ MainWindow::MainWindow()
             proxy->setFilterRegularExpression(re);
         }
     });
-    connect(results, &QListView::activated, this, [this](QModelIndex index) {
+    connect(results, &QTableView::activated, this, [this](QModelIndex index) {
         if (!wordResults) {
             return;
         }
-        auto word = index.data().toString().section(" : ", 0, 0);
+        auto word = index.siblingAtColumn(0).data().toString();
         QMessageBox box(QMessageBox::Information, word, "", QMessageBox::Ok, this);
         box.setTextFormat(Qt::PlainText);
         box.setText(strings(dictionary->definitions(word.toStdString())).join("\n\n"));
@@ -295,7 +336,11 @@ MainWindow::MainWindow()
     connect(copy, &QShortcut::activated, this, [this] {
         QStringList rows;
         for (auto index : results->selectionModel()->selectedRows()) {
-            rows << index.data().toString();
+            QString row = index.data().toString();
+            if (proxy->columnCount() == 2) {
+                row += '\t' + index.siblingAtColumn(1).data().toString();
+            }
+            rows << row;
         }
         QApplication::clipboard()->setText(rows.join('\n'));
     });
@@ -435,13 +480,17 @@ void MainWindow::load()
     }
 }
 
-void MainWindow::showRows(const QString& title, const QStringList& rows, bool words)
+void MainWindow::showRows(const QString& title, const QStringList& rows, bool words,
+                          const QStringList& definitions)
 {
     pages->setCurrentWidget(results);
     wordResults = words && !rows.isEmpty();
     filter->clear();
     filter->setEnabled(wordResults);
-    model->setStringList(rows);
+    model->setRows(rows, definitions);
+    if (!definitions.isEmpty()) {
+        results->resizeColumnToContents(0);
+    }
     results->scrollToTop();
     heading->setText(
         words ? title + (rows.isEmpty() ? " — No matches" : QString(" (%1)").arg(rows.size()))
@@ -469,16 +518,19 @@ void MainWindow::lookup()
 
 void MainWindow::define()
 {
-    std::vector<std::string> words;
+    QStringList words;
     if (wordResults) {
         for (int i = 0; i < proxy->rowCount(); ++i) {
-            words.push_back(
-                proxy->index(i, 0).data().toString().section(" : ", 0, 0).toStdString());
+            words << proxy->index(i, 0).data().toString();
         }
     } else if (!search->text().isEmpty()) {
-        words.push_back(search->text().toLower().toStdString());
+        words << search->text().toLower();
     }
-    showRows("Definitions", strings(dictionary->definitions(words)), true);
+    QStringList definitions;
+    for (const auto& word : std::as_const(words)) {
+        definitions << QString::fromStdString(dictionary->definitionSummary(word.toStdString()));
+    }
+    showRows("Definitions", words, true, definitions);
 }
 
 void MainWindow::regular()

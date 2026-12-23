@@ -8,7 +8,7 @@ class WindowTests : public QObject {
     MainWindow window;
     QLineEdit* search = window.findChild<QLineEdit*>("Search");
     QLineEdit* found = window.findChild<QLineEdit*>("Found");
-    QListView* results = window.findChild<QListView*>();
+    QTableView* results = window.findChild<QTableView*>();
 
     QPushButton* button(QString title)
     {
@@ -89,10 +89,26 @@ private slots:
         QVERIFY(model->match(model->index(0, 0), Qt::DisplayRole, "silent", 1, Qt::MatchExactly)
                     .size());
         button("Define")->click();
-        QVERIFY(model->index(0, 0).data().toString().contains(" : "));
+        QCOMPARE(model->columnCount(), 2);
         search->setText("LISTTT");
         lookup();
         QCOMPARE(model->rowCount(), 0);
+        QCOMPARE(model->columnCount(), 1);
+    }
+
+    void definitions()
+    {
+        QTest::keyClicks(found, "A..E");
+        lookup();
+        auto* model = results->model();
+        auto matches = model->match(model->index(0, 0), Qt::DisplayRole, "able", 1, Qt::MatchExactly);
+        QVERIFY(!matches.isEmpty());
+        int row = matches.first().row();
+        button("Define")->click();
+        QApplication::processEvents();
+        QVERIFY(results->columnWidth(0) < results->columnWidth(1));
+        QCOMPARE(model->index(row, 0).data().toString(), "able");
+        QVERIFY(model->index(row, 1).data().toString().contains("necessary means"));
     }
 
     void phrase()
