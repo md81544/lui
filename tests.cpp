@@ -101,7 +101,8 @@ private slots:
         QTest::keyClicks(found, "A..E");
         lookup();
         auto* model = results->model();
-        auto matches = model->match(model->index(0, 0), Qt::DisplayRole, "able", 1, Qt::MatchExactly);
+        auto matches
+            = model->match(model->index(0, 0), Qt::DisplayRole, "able", 1, Qt::MatchExactly);
         QVERIFY(!matches.isEmpty());
         int row = matches.first().row();
         button("Define")->click();

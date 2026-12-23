@@ -31,8 +31,11 @@ private:
     void load();
     void closeEvent(QCloseEvent* event) override;
     void updateInputs();
-    void showRows(const QString& title, const QStringList& rows, bool words = false,
-                  const QStringList& definitions = {});
+    void showRows(
+        const QString& title,
+        const QStringList& rows,
+        bool words = false,
+        const QStringList& definitions = {});
     void lookup();
     void define();
     void regular();

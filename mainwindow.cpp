@@ -98,8 +98,10 @@ protected:
 
         QStyleOptionFrame frame;
         initStyleOption(&frame);
-        const auto bounds = style()->subElementRect(QStyle::SE_LineEditContents, &frame, this)
-                                .marginsRemoved(textMargins()).adjusted(3, 0, -3, 0);
+        const auto bounds = style()
+                                ->subElementRect(QStyle::SE_LineEditContents, &frame, this)
+                                .marginsRemoved(textMargins())
+                                .adjusted(3, 0, -3, 0);
         QPainter painter(this);
         painter.setFont(QApplication::font());
         painter.setPen(palette().color(QPalette::PlaceholderText));
@@ -228,23 +230,22 @@ MainWindow::MainWindow()
     layout->setContentsMargins(18, 16, 18, 16);
     auto* form = new QGridLayout;
     layout->addLayout(form);
-    auto field = [&](QString name, QLineEdit* edit, int row, int column, int span,
-                     qreal fontScale = 1.0) {
-        auto* label = new QLabel(name);
-        if (fontScale != 1.0) {
-            auto face = label->font();
-            face.setPointSizeF(face.pointSizeF() * fontScale);
-            label->setFont(face);
-        }
-        label->setBuddy(edit);
-        edit->setObjectName(name);
-        form->addWidget(label, row, column);
-        form->addWidget(edit, row, column + 1, 1, span);
-        return edit;
-    };
+    auto field
+        = [&](QString name, QLineEdit* edit, int row, int column, int span, qreal fontScale = 1.0) {
+              auto* label = new QLabel(name);
+              if (fontScale != 1.0) {
+                  auto face = label->font();
+                  face.setPointSizeF(face.pointSizeF() * fontScale);
+                  label->setFont(face);
+              }
+              label->setBuddy(edit);
+              edit->setObjectName(name);
+              form->addWidget(label, row, column);
+              form->addWidget(edit, row, column + 1, 1, span);
+              return edit;
+          };
     constexpr qreal searchFontScale = 2.0;
-    search = field("Search", new SearchEdit("Word or anagram letters"),
-                   0, 0, 1, searchFontScale);
+    search = field("Search", new SearchEdit("Word or anagram letters"), 0, 0, 1, searchFontScale);
     auto* pattern = new PatternEdit("Use . for a letter and / between words");
     found = field("Found", pattern, 1, 0, 1, searchFontScale);
     comment = field("Comment", new QLineEdit, 2, 0, 3);
@@ -480,8 +481,11 @@ void MainWindow::load()
     }
 }
 
-void MainWindow::showRows(const QString& title, const QStringList& rows, bool words,
-                          const QStringList& definitions)
+void MainWindow::showRows(
+    const QString& title,
+    const QStringList& rows,
+    bool words,
+    const QStringList& definitions)
 {
     pages->setCurrentWidget(results);
     wordResults = words && !rows.isEmpty();
