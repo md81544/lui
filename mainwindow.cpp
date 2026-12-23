@@ -46,8 +46,37 @@ private:
     const QLineEdit* search;
 };
 
-class PatternEdit final : public QLineEdit {
+class SearchEdit : public QLineEdit {
 public:
+    explicit SearchEdit(const QString& hint)
+    {
+        setAccessibleDescription(hint);
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        QLineEdit::paintEvent(event);
+        if (!displayText().isEmpty()) {
+            return;
+        }
+
+        QStyleOptionFrame frame;
+        initStyleOption(&frame);
+        const auto bounds = style()->subElementRect(QStyle::SE_LineEditContents, &frame, this)
+                                .marginsRemoved(textMargins()).adjusted(3, 0, -3, 0);
+        QPainter painter(this);
+        painter.setFont(QApplication::font());
+        painter.setPen(palette().color(QPalette::PlaceholderText));
+        const auto hint = painter.fontMetrics().elidedText(
+            accessibleDescription(), Qt::ElideRight, bounds.width());
+        painter.drawText(bounds, Qt::AlignLeading | Qt::AlignVCenter, hint);
+    }
+};
+
+class PatternEdit final : public SearchEdit {
+public:
+    using SearchEdit::SearchEdit;
     bool constrained = false;
 
     void focusInEvent(QFocusEvent* event) override
@@ -164,28 +193,36 @@ MainWindow::MainWindow()
     layout->setContentsMargins(18, 16, 18, 16);
     auto* form = new QGridLayout;
     layout->addLayout(form);
-    auto field = [&](QString name, QLineEdit* edit, int row, int column, int span) {
+    auto field = [&](QString name, QLineEdit* edit, int row, int column, int span,
+                     qreal fontScale = 1.0) {
         auto* label = new QLabel(name);
+        if (fontScale != 1.0) {
+            auto face = label->font();
+            face.setPointSizeF(face.pointSizeF() * fontScale);
+            label->setFont(face);
+        }
         label->setBuddy(edit);
         edit->setObjectName(name);
         form->addWidget(label, row, column);
         form->addWidget(edit, row, column + 1, 1, span);
         return edit;
     };
-    search = field("Search", new QLineEdit, 0, 0, 1);
-    auto* pattern = new PatternEdit;
-    found = field("Found", pattern, 1, 0, 1);
+    constexpr qreal searchFontScale = 2.0;
+    search = field("Search", new SearchEdit("Word or anagram letters"),
+                   0, 0, 1, searchFontScale);
+    auto* pattern = new PatternEdit("Use . for a letter and / between words");
+    found = field("Found", pattern, 1, 0, 1, searchFontScale);
     comment = field("Comment", new QLineEdit, 2, 0, 3);
     number = field("Clue", new QLineEdit, 0, 2, 1);
     number->setMaximumWidth(90);
     counts = new QLabel;
     form->addWidget(counts, 1, 2, 1, 2);
     form->setColumnStretch(1, 1);
-    search->setPlaceholderText("Word or anagram letters");
-    found->setPlaceholderText("Use . for a letter and / between words");
     number->setPlaceholderText("12A");
+    auto inputFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    inputFont.setPointSizeF(inputFont.pointSizeF() * searchFontScale);
     for (auto* edit : { search, found }) {
-        edit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        edit->setFont(inputFont);
         edit->setValidator(new LetterValidator(edit, edit == found ? search : nullptr));
     }
     connect(search, &QLineEdit::textChanged, this, [this, pattern](QString text) {
