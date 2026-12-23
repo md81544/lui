@@ -126,6 +126,22 @@ private slots:
                      .size());
     }
 
+    void correctJumbleLetter()
+    {
+        QTest::keyClicks(search, "REPMUCOT");
+        button("Jumble")->click();
+        QTest::keyClicks(found, "COM");
+        QVERIFY(!results->isVisible());
+        QTest::keyClicks(found, "Z");
+        QVERIFY(results->isVisible());
+        QCOMPARE(
+            results->model()->index(0, 0).data().toString(),
+            "The search letters do not contain enough of Z");
+        QTest::keyClick(found, Qt::Key_Backspace);
+        QCOMPARE(found->text(), "COM.....");
+        QVERIFY(!results->isVisible());
+    }
+
     void tools()
     {
         search->setText("silent");

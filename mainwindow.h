@@ -52,5 +52,6 @@ private:
     QSortFilterProxyModel* proxy;
     QStackedWidget* pages;
     JumbleView* circle;
+    bool jumbleActive = false;
     bool wordResults = false;
 };

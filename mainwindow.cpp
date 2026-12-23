@@ -479,7 +479,7 @@ void MainWindow::updateInputs()
     counts->setText(
         QString("%1 of %2 found").arg(pattern.size() - pattern.count('.')).arg(pattern.size()));
     if (sender() == search || sender() == found) {
-        if (pages->currentWidget() == circle) {
+        if (jumbleActive) {
             jumble();
         } else if (wordResults) {
             showRows("Results", {});
@@ -521,6 +521,7 @@ void MainWindow::showRows(
     bool words,
     const QStringList& definitions)
 {
+    jumbleActive = false;
     pages->setCurrentWidget(results);
     wordResults = words && !rows.isEmpty();
     filter->clear();
@@ -610,6 +611,7 @@ void MainWindow::jumble()
             showRows(
                 "Check found letters",
                 { "The search letters do not contain enough of " + QString(ch) });
+            jumbleActive = true;
             return;
         }
         remaining.remove(pos, 1);
@@ -618,6 +620,7 @@ void MainWindow::jumble()
     circle->letters = remaining;
     filter->clear();
     filter->setEnabled(false);
+    jumbleActive = true;
     wordResults = false;
     heading->setText(QString("Jumble · %1 remaining").arg(remaining.size()));
     pages->setCurrentWidget(circle);
