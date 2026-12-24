@@ -226,7 +226,7 @@ public:
         QFont face = QFontDatabase::systemFont(QFontDatabase::FixedFont);
         face.setPixelSize(qBound(10, int(5 * radius / std::max(n, 1)), 32));
         painter.setFont(face);
-        painter.translate(width() / 2, height() / 2 - 18);
+        painter.translate(width() / 2.0, height() / 2.0 - 18);
         for (int i = 0; i < n; ++i) {
             double angle = 2 * std::numbers::pi * i / n;
             painter.drawText(
@@ -287,7 +287,7 @@ MainWindow::MainWindow()
     counts = new QLabel;
     form->addWidget(counts, 1, 2, 1, 2);
     form->setColumnStretch(1, 1);
-    number->setPlaceholderText("12A");
+    number->setPlaceholderText("e.g. 12A");
     auto inputFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     inputFont.setPointSizeF(inputFont.pointSizeF() * searchFontScale);
     for (auto* edit : { search, found }) {
