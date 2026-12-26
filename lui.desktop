@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lui
+Comment=Cryptic crossword helper
+Exec=lui
+Icon=lui
+Terminal=false
+Categories=Utility;

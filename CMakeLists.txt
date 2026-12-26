@@ -18,6 +18,22 @@ endif()
 
 add_executable(lui main.cpp)
 target_link_libraries(lui PRIVATE lui_core)
+qt_add_resources(lui icons PREFIX "/" FILES img/icon.png)
+if(APPLE)
+    target_sources(lui PRIVATE img/lui.icns)
+    set_source_files_properties(img/lui.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(lui PROPERTIES MACOSX_BUNDLE TRUE MACOSX_BUNDLE_ICON_FILE lui.icns)
+elseif(WIN32)
+    enable_language(RC)
+    target_sources(lui PRIVATE img/lui.rc)
+    target_include_directories(lui PRIVATE img)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    include(GNUInstallDirs)
+    install(TARGETS lui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES lui.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES img/icon.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps RENAME lui.png)
+endif()
+
 # Refresh even when switching to an already up-to-date configuration.
 add_custom_target(links ALL
     COMMAND ${CMAKE_COMMAND} -E create_symlink $<TARGET_FILE:lui> "${CMAKE_SOURCE_DIR}/lui"

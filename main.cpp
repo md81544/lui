@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include <QApplication>
+#include <QIcon>
 #include <QMessageBox>
 #include <QSettings>
 
@@ -8,6 +9,12 @@ int main(int argc, char** argv)
     QApplication app(argc, argv);
     QApplication::setApplicationName("Lui");
     QApplication::setOrganizationName("Lui");
+#ifndef Q_OS_MACOS
+    QApplication::setWindowIcon(QIcon(":/img/icon.png"));
+#endif
+#ifdef Q_OS_LINUX
+    QApplication::setDesktopFileName("lui");
+#endif
     try {
         QSettings settings;
         MainWindow window;
